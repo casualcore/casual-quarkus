@@ -84,7 +84,7 @@ class CounterResourceTest
 
         private ScriptedCall(ErrorState... results)
         {
-            super(null, null);
+            super(null, null, null);
             this.results = new ArrayDeque<>(Arrays.asList(results));
         }
 

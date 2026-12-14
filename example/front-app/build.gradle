@@ -10,6 +10,8 @@ dependencies {
     implementation libs.casual_caller
     implementation 'io.quarkus:quarkus-rest'
     implementation 'io.quarkus:quarkus-rest-client'
+    implementation 'io.quarkus:quarkus-agroal'
+    implementation 'io.quarkus:quarkus-jdbc-h2'
     implementation libs.casual_quarkus
     implementation libs.commons_io
 

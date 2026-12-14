@@ -63,4 +63,8 @@ secret.*
 *.class
 *.jar
 
+# Python
+__pycache__/
+*.pyc
+
 AGENTS.md

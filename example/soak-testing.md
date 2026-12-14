@@ -100,10 +100,10 @@ From the repository root, run automated continuous load while randomly terminati
 
 ```sh
 # Run 1-hour chaos test with 50 connections
-./example/scripts/chaos-soak-test.sh 1h 50 60 30 random-node
+./example/scripts/chaos-soak-test.py 1h 50 60 30 random-node
 
 # Run with Netty PARANOID leak detection
-JAVA_OPTS="-Dio.netty.leakDetection.level=PARANOID" ./example/scripts/chaos-soak-test.sh 1h 50 60 30 random-node
+JAVA_OPTS="-Dio.netty.leakDetection.level=PARANOID" ./example/scripts/chaos-soak-test.py 1h 50 60 30 random-node
 ```
 
 The script automatically launches the topology, generates transactional load through `wrk`, executes chaos events at
