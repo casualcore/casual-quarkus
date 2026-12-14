@@ -18,21 +18,20 @@ import java.util.List;
 
 import static java.lang.System.Logger.Level.INFO;
 
-@ApplicationScoped
-@Alternative
-@Priority(5)
 /**
  * Quarkus-specific connection factory finder that discovers IronJacamar-managed pools via CDI.
  */
+@ApplicationScoped
+@Alternative
+@Priority(5)
 public class CustomConnectionFactoryFinder implements ConnectionFactoryFinder
 {
     private static final System.Logger LOG = System.getLogger(CustomConnectionFactoryFinder.class.getName());
 
-    @Any
-    Instance<CasualConnectionFactory> connectionFactories;
+    private final Instance<CasualConnectionFactory> connectionFactories;
 
     @Inject
-    public CustomConnectionFactoryFinder(Instance<CasualConnectionFactory> connectionFactories)
+    public CustomConnectionFactoryFinder(@Any Instance<CasualConnectionFactory> connectionFactories)
     {
         this.connectionFactories = connectionFactories;
     }
@@ -48,7 +47,7 @@ public class CustomConnectionFactoryFinder implements ConnectionFactoryFinder
                                                               .findFirst()
                                                               .orElseThrow(() -> new CasualConnectionFactoryException("Pool name is missing for: " + handle.get()));
                                       CasualConnectionFactory cf = handle.get();
-                                      LOG.log(System.Logger.Level.INFO, () -> "CustomConnectionFactoryFinder::findConnectionFactory poolName: " + poolName);
+                                      LOG.log(INFO, () -> "CustomConnectionFactoryFinder::findConnectionFactory poolName: " + poolName);
                                       return ConnectionFactoryEntry.of(QuarkusConnectionFactoryProducer.of(poolName, cf));
                                   })
                                   .toList();

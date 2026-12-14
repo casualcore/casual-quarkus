@@ -7,6 +7,7 @@ package se.laz.casual.quarkus.deployment;
 
 import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
 import io.quarkus.arc.deployment.BeanContainerBuildItem;
+import io.quarkus.arc.deployment.ExcludedTypeBuildItem;
 import io.quarkus.arc.deployment.UnremovableBeanBuildItem;
 import io.quarkus.arc.processor.BuiltinScope;
 import io.quarkus.deployment.annotations.BuildProducer;
@@ -33,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static io.quarkus.deployment.annotations.ExecutionTime.RUNTIME_INIT;
 
@@ -63,6 +65,9 @@ class CasualProcessor
     private static final String GROUP_NAME = "se.laz.casual";
     private static final String PASS_THROUGH_BUFFER_HANDLER =
             "se.laz.casual.jca.inbound.handler.buffer.PassThroughBufferHandler";
+    private static final Set<String> EXCLUDED_CASUAL_CALLER_BEANS = Set.of(
+            "se.laz.casual.connection.caller.topologychanged.TopologyChangedHandlerImpl"
+    );
     private static final DotName CASUAL_SERVICE = DotName.createSimple("se.laz.casual.api.service.CasualService");
     private static final DotName TRANSACTION_ANNOTATION = DotName.createSimple("jakarta.transaction.Transactional");
     private static final System.Logger LOG = System.getLogger(CasualProcessor.class.getName());
@@ -102,6 +107,8 @@ class CasualProcessor
                 "se.laz.casual.quarkus.QuarkusConnectionFactoryEntryValidationTimer"));
         additionalBeans.produce(AdditionalBeanBuildItem.unremovableOf(
                 "se.laz.casual.quarkus.QuarkusTopologyChangedHandler"));
+        additionalBeans.produce(AdditionalBeanBuildItem.unremovableOf(
+                "se.laz.casual.quarkus.validation.CasualResourceAdapterNameValidator"));
         // casual caller
         additionalBeans.produce(AdditionalBeanBuildItem.unremovableOf(
                 "se.laz.casual.connection.caller.CasualCallerImpl"));
@@ -113,8 +120,11 @@ class CasualProcessor
 
     @BuildStep
     void registerCasualCallerBeans(CombinedIndexBuildItem combinedIndex,
-                                   BuildProducer<AdditionalBeanBuildItem> additionalBeans)
+                                   BuildProducer<AdditionalBeanBuildItem> additionalBeans,
+                                   BuildProducer<ExcludedTypeBuildItem> excludedTypes)
     {
+        EXCLUDED_CASUAL_CALLER_BEANS.forEach(className -> excludedTypes.produce(new ExcludedTypeBuildItem(className)));
+
         IndexView index = combinedIndex.getIndex();
         DotName inject = DotName.createSimple("jakarta.inject.Inject");
 
@@ -125,7 +135,8 @@ class CasualProcessor
                     && ann.target().asMethod().isConstructor())
             {
                 String className = ann.target().asMethod().declaringClass().name().toString();
-                if (className.startsWith("se.laz.casual.connection.caller") || className.startsWith("se.laz.casual.http"))
+                if (!EXCLUDED_CASUAL_CALLER_BEANS.contains(className)
+                        && (className.startsWith("se.laz.casual.connection.caller") || className.startsWith("se.laz.casual.http")))
                 {
                     additionalBeans.produce(AdditionalBeanBuildItem.unremovableOf(className));
                 }

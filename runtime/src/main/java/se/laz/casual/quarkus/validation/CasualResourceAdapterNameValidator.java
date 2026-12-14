@@ -12,6 +12,9 @@ import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.inject.Instance;
 import se.laz.casual.jca.CasualConnectionFactory;
 
+/**
+ * Verifies at startup that a Casual resource adapter named {@code casual} is configured.
+ */
 @ApplicationScoped
 class CasualResourceAdapterNameValidator
 {
