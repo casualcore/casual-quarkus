@@ -66,7 +66,9 @@ class CasualProcessor
     private static final String PASS_THROUGH_BUFFER_HANDLER =
             "se.laz.casual.jca.inbound.handler.buffer.PassThroughBufferHandler";
     private static final Set<String> EXCLUDED_CASUAL_CALLER_BEANS = Set.of(
-            "se.laz.casual.connection.caller.topologychanged.TopologyChangedHandlerImpl"
+            "se.laz.casual.connection.caller.jmx.JMXStartup",
+            "se.laz.casual.connection.caller.topologychanged.TopologyChangedHandlerImpl",
+            "se.laz.casual.connection.caller.validation.ConnectionFactoryEntryValidationTimer"
     );
     private static final DotName CASUAL_SERVICE = DotName.createSimple("se.laz.casual.api.service.CasualService");
     private static final DotName TRANSACTION_ANNOTATION = DotName.createSimple("jakarta.transaction.Transactional");
