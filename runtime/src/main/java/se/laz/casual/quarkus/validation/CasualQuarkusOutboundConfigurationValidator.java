@@ -38,6 +38,8 @@ public final class CasualQuarkusOutboundConfigurationValidator
     public static ValidatedConnectionFactoryConfiguration validate(String id, Map<String, String> config)
             throws InvalidPropertyException
     {
+        // IronJacamar assigns Defaults.DEFAULT_RESOURCE_ADAPTER_NAME ("<default>") when a resource
+        // adapter is configured without an explicit name (quarkus.ironjacamar.ra.kind=casual).
         if (id == null || id.isBlank() || Defaults.DEFAULT_RESOURCE_ADAPTER_NAME.equals(id))
         {
             throw new InvalidPropertyException("Each Casual resource adapter requires an explicit name. "
