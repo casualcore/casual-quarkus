@@ -6,7 +6,7 @@ A [Quarkus](https://quarkus.io/) extension for integrating with [Casual](https:/
 Provides **inbound** and **reverse inbound** connectivity for exposing CDI beans as Casual services, and **outbound**
 and **reverse outbound** connectivity for calling external Casual services.
 
-Currently builds with `Casual JCA 3.8.0` and `Casual Caller 3.5.0`.
+Currently builds with `Casual JCA 3.8.5` and `Casual Caller 3.5.1`.
 
 ## Getting started
 
@@ -14,7 +14,7 @@ Currently builds with `Casual JCA 3.8.0` and `Casual Caller 3.5.0`.
 
 **Gradle:**
 ```groovy
-implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.2'
+implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.3'
 ```
 
 **Maven:**
@@ -22,7 +22,7 @@ implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.2'
 <dependency>
     <groupId>se.laz.casual</groupId>
     <artifactId>casual-quarkus</artifactId>
-    <version>1.0.0-beta.2</version>
+    <version>1.0.0-beta.3</version>
 </dependency>
 ```
 
@@ -52,7 +52,7 @@ Services are discovered at **build time** via Jandex and registered during runti
 In `application.properties`:
 
 ```properties
-# one resource adapter has to be named casual. Give each additional adapter its own unique name.
+# One resource adapter must be named casual. Give each additional adapter its own unique name.
 quarkus.ironjacamar.casual.ra.kind=casual
 quarkus.ironjacamar.casual.ra.config.host=my-casual-host
 quarkus.ironjacamar.casual.ra.config.port=7771
@@ -87,6 +87,15 @@ You also need a `casual-config.json` pointed to by the `CASUAL_CONFIG_FILE` envi
     }
 }
 ```
+
+#### Configuration validation
+
+The extension validates Casual resource-adapter configuration at startup and fails fast on misconfiguration:
+
+- **Explicit adapter names:** Every Casual resource adapter must have an explicit name (`quarkus.ironjacamar.<name>.ra.kind=casual`). Unnamed default adapters are rejected with `InvalidPropertyException`.
+- **Required `casual` adapter:** Exactly one Casual resource adapter must be named `casual`. If it is missing, startup fails with `CasualResourceAdapterNameException`.
+- **Required connection properties:** Every adapter requires a non-blank `host`, an integer `port`, and a non-blank `network-connection-pool-name`.
+- **Pool size:** Standard outbound adapters require a positive integer `network-connection-pool-size`. Reverse outbound adapters (whose `network-connection-pool-name` matches a `reverseOutbound` entry in `casual-config.json`) may omit `network-connection-pool-size`.
 
 ### Use loopback when standard connectivity is unused
 
@@ -127,7 +136,9 @@ JAVA_TOOL_OPTIONS=--enable-native-access=ALL-UNNAMED
 The JVM grants native access per module. Quarkus fast JAR dependencies run in the unnamed module, so the JVM does not
 support granting access only to the Netty JAR.
 
-When using `casual-caller`, you can configure sticky transactions in a configuration file pointed to by the `CASUAL_CALLER_CONFIG_FILE` environment variable. Multiple calls within the same transaction then use the same pool when the requested services are available.
+### Configure sticky transactions
+
+When you use `casual-caller`, you can enable sticky transactions in a configuration file pointed to by the `CASUAL_CALLER_CONFIG_FILE` environment variable. Multiple calls within the same transaction then use the same pool when the requested services are available:
 
 ```json
 {
@@ -156,17 +167,21 @@ For a complete asynchronous example using `tpacall` and Mutiny `Uni`, see the [e
 
 ### Multiple outbound pools
 
-Additional pools can have any name. Only one pool needs to be named `casual`:
+Additional pools can have any unique name. Only one pool needs to be named `casual`:
 
 ```properties
 quarkus.ironjacamar.casual.ra.kind=casual
 quarkus.ironjacamar.casual.ra.config.host=host-a
 quarkus.ironjacamar.casual.ra.config.port=7771
 quarkus.ironjacamar.casual.ra.config.inbound-server-port=7772
+quarkus.ironjacamar.casual.ra.config.network-connection-pool-name=pool-a
+quarkus.ironjacamar.casual.ra.config.network-connection-pool-size=1
 
 quarkus.ironjacamar.other-pool.ra.kind=casual
 quarkus.ironjacamar.other-pool.ra.config.host=host-b
 quarkus.ironjacamar.other-pool.ra.config.port=7771
+quarkus.ironjacamar.other-pool.ra.config.network-connection-pool-name=pool-b
+quarkus.ironjacamar.other-pool.ra.config.network-connection-pool-size=1
 ```
 
 ## Reverse outbound
@@ -238,16 +253,16 @@ For details on the shutdown lifecycle, see [Graceful shutdown](graceful-shutdown
 ## Architecture
 
 ```
-quarkus-casual/             (runtime module)
-quarkus-casual-deployment/  (deployment module)
+runtime/     (casual-quarkus runtime module)
+deployment/  (casual-quarkus-deployment module)
 ```
 
 ### Build time (deployment module)
 
 `CasualProcessor` uses Jandex to discover `@CasualService` annotations and produces `CasualServiceBuildItem`s. A `@Record(RUNTIME_INIT)` build step converts these into `CasualServiceDescriptor`s and calls `CasualServiceRecorder.registerServices()`, which resolves CDI bean instances and registers them in `CasualQuarkusServiceRegistry`.
 
-It also finds SPI implementations at build time and produces `CasualSPIBuildItem`s. These are then registered at runtime via a build step that converts these into `CasualSPIDescriptor`s
-and calls `CasualSPIRecorder.registerSpiImplementations` that pre-registers the SPI implementations into Casual JCA's handler factories.
+It also finds SPI implementations at build time and produces `CasualSpiBuildItem`s. These are then registered at runtime via a build step that converts them into `CasualSPIDescriptor`s
+and calls `CasualSPIRecorder.registerSpiImplementations()` to pre-register the SPI implementations into Casual JCA's handler factories.
 The handlers that can be overridden this way by a user application are:
 * `se.laz.casual.jca.inbound.handler.buffer.BufferHandler`
 * `se.laz.casual.jca.inbound.handler.service.ServiceHandler`
