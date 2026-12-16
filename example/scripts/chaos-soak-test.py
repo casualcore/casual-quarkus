@@ -90,9 +90,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "mode",
         nargs="?",
-        choices=("random-node", "all"),
+        choices=("none", "random-node", "all"),
         default="random-node",
-        help="Chaos mode: random-node or all (default: random-node)",
+        help="Chaos mode: none (steady-state load only), random-node, or all (default: random-node)",
     )
     parser.add_argument(
         "--restart-pause",
@@ -121,8 +121,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--max-error-rate-pct",
         type=float,
-        default=float(os.environ.get("MAX_ERROR_RATE_PCT", "1.0")),
-        help="Maximum allowed non-2xx percentage during load (default: 1.0)",
+        default=float(os.environ["MAX_ERROR_RATE_PCT"]) if os.environ.get("MAX_ERROR_RATE_PCT") else None,
+        help="Maximum allowed non-2xx percentage during load (default: 0.0 for mode=none, 1.0 otherwise)",
     )
     parser.add_argument(
         "--max-live-heap-growth-mb",
@@ -130,8 +130,16 @@ def parse_args() -> argparse.Namespace:
         default=float(os.environ["MAX_LIVE_HEAP_GROWTH_MB"]) if os.environ.get("MAX_LIVE_HEAP_GROWTH_MB") else None,
         help="Optional fail gate: max post-GC live heap growth in MiB for non-restarted apps (default: informational only)",
     )
+    parser.add_argument(
+        "--fsync",
+        action="store_true",
+        default=os.environ.get("OBJECT_STORE_FSYNC", "").lower() in ("1", "true", "yes"),
+        help="Enable Narayana ObjectStore disk fsync (disabled by default; in-doubt files remain visible on disk)",
+    )
     args = parser.parse_args()
 
+    if args.max_error_rate_pct is None:
+        args.max_error_rate_pct = 0.0 if args.mode == "none" else 1.0
     if args.pool_churn and args.idle_timeout_minutes is None:
         args.idle_timeout_minutes = 1
     if args.idle_eviction_wait is None:
@@ -213,6 +221,7 @@ def main() -> int:
         pool_churn=args.pool_churn,
         idle_timeout_minutes=args.idle_timeout_minutes,
         enable_nmt=True,
+        fsync=args.fsync,
         required_executables=("wrk", "java", "jcmd"),
     )
     install_signal_handlers(topology.cleanup_remaining)
@@ -262,7 +271,7 @@ def main() -> int:
     print(f"Max Error Rate:    {args.max_error_rate_pct}%")
     if args.max_live_heap_growth_mb is not None:
         print(f"Max Heap Growth:   {args.max_live_heap_growth_mb:.1f} MiB")
-    print(f"Object Stores:     {topology.store_root}")
+    print(f"Object Stores:     {topology.store_root} (fsync={'on' if args.fsync else 'off'})")
     print("========================================================", flush=True)
 
     probe_success_count = 0
@@ -453,8 +462,14 @@ def main() -> int:
         )
         topology.aux_processes.append(wrk_proc)
 
-        # 3. Chaos loop while wrk is running
-        print(f"\n--- Initiating Chaos Events every {args.chaos_interval}s (Mode: {args.mode}) ---", flush=True)
+        # 3. Chaos / telemetry loop while wrk is running
+        if args.mode == "none":
+            print(
+                f"\n--- Steady-State Load Mode (no chaos restarts; sampling telemetry every {args.chaos_interval}s) ---",
+                flush=True,
+            )
+        else:
+            print(f"\n--- Initiating Chaos Events every {args.chaos_interval}s (Mode: {args.mode}) ---", flush=True)
         step = 0
         while wrk_proc.poll() is None:
             sleep_until = time.monotonic() + args.chaos_interval
@@ -466,7 +481,10 @@ def main() -> int:
             topology.assert_all_running()
             step += 1
 
-            if args.mode == "random-node":
+            if args.mode == "none":
+                record_lightweight_telemetry(f"sample-{step}")
+                continue
+            elif args.mode == "random-node":
                 target = random.choice(("node1", "node2"))
                 label = topology.specs[target].display_name
                 log_info(f"=== Chaos Event #{step}: Terminate & Restart {label} ===")
@@ -498,7 +516,7 @@ def main() -> int:
         wrk_log_fh.close()
         if wrk_status != 0:
             raise HarnessError(f"wrk exited with status {wrk_status}; inspect {wrk_out_path}.")
-        if step <= 0:
+        if args.mode != "none" and step <= 0:
             raise HarnessError("No chaos events occurred; increase duration or reduce chaos interval.")
 
         wrk_text = wrk_out_path.read_text(encoding="utf-8", errors="replace")
@@ -609,7 +627,7 @@ def main() -> int:
         front_delta = post_front - pre_front
         db_delta = (post_db1 - pre_db1) + (post_db2 - pre_db2)
         front_bounds_ok = expected_min <= front_delta <= expected_max
-        if args.mode == "random-node":
+        if args.mode in ("random-node", "none"):
             atomic_2pc_ok = post_front == db_total_hits
             accounting_ok = front_bounds_ok and atomic_2pc_ok
             accounting_detail = (

@@ -30,6 +30,153 @@ NMT_CATEGORY_COLORS = [
 ]
 
 
+REPORT_CSS = """
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --border: #253352;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --pass: #22c55e;
+    --fail: #ef4444;
+    --warn: #f59e0b;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container { max-width: 1320px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  h1 { margin: 0 0 6px 0; font-size: 1.45rem; }
+  h2 { margin: 28px 0 12px 0; font-size: 1.1rem; color: #f8fafc; }
+  .meta { color: var(--muted); font-size: 0.9rem; }
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .pill.big { font-size: 1rem; padding: 8px 18px; }
+  .pill.pass { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }
+  .pill.fail { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .kpi-value { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+  .gates-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .gate-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--pass);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .gate-card.fail { border-left-color: var(--fail); }
+  .gate-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .gate-name { font-weight: 600; font-size: 0.92rem; }
+  .gate-detail { color: var(--muted); font-size: 0.83rem; margin-top: 6px; word-break: break-word; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 18px;
+    overflow-x: auto;
+  }
+  .charts-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+    gap: 16px;
+  }
+  .chart-svg { width: 100%; height: auto; display: block; }
+  .chart-title { fill: #f1f5f9; font-size: 13px; font-weight: 600; }
+  .chart-subtitle { fill: #94a3b8; font-size: 11px; }
+  .axis-label { fill: #94a3b8; font-size: 11px; }
+  .mono-label { fill: #cbd5e1; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .bar-value { fill: #e2e8f0; font-size: 10.5px; }
+  .legend-label { fill: #cbd5e1; font-size: 11px; }
+  .gridline { stroke: #253352; stroke-width: 1; }
+  .gridline-v { stroke: #1d2942; stroke-width: 1; }
+  .restart-marker { stroke: #f59e0b; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.8; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+  .tag-restart {
+    margin-left: 6px;
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+  }
+  .muted { color: var(--muted); font-size: 0.8rem; }
+  .text-fail { color: #f87171; font-weight: 700; }
+  .text-warn { color: #fbbf24; font-weight: 700; }
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab-btn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+  }
+  .tab-btn.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  pre {
+    margin: 0;
+    padding: 12px;
+    background: #0b1120;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.82rem;
+    overflow-x: auto;
+    color: #cbd5e1;
+  }
+  .empty-chart { color: var(--muted); padding: 20px; text-align: center; }
+"""
+
+
 def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
@@ -452,151 +599,7 @@ def generate_html_report(metrics: dict[str, Any], output_path: Path) -> Path:
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Casual Quarkus Chaos Report — {_esc(run["run_id"])}</title>
-<style>
-  :root {{
-    --bg: #0b1120;
-    --panel: #131c31;
-    --border: #253352;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --pass: #22c55e;
-    --fail: #ef4444;
-    --warn: #f59e0b;
-    --accent: #38bdf8;
-  }}
-  * {{ box-sizing: border-box; }}
-  body {{
-    margin: 0;
-    padding: 24px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    line-height: 1.5;
-  }}
-  .container {{ max-width: 1320px; margin: 0 auto; }}
-  header {{
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px 24px;
-    margin-bottom: 20px;
-  }}
-  h1 {{ margin: 0 0 6px 0; font-size: 1.45rem; }}
-  h2 {{ margin: 28px 0 12px 0; font-size: 1.1rem; color: #f8fafc; }}
-  .meta {{ color: var(--muted); font-size: 0.9rem; }}
-  .pill {{
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-  }}
-  .pill.big {{ font-size: 1rem; padding: 8px 18px; }}
-  .pill.pass {{ background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.45); }}
-  .pill.fail {{ background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }}
-  .kpi-grid {{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-  }}
-  .kpi {{
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-  }}
-  .kpi-label {{ font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }}
-  .kpi-value {{ font-size: 1.35rem; font-weight: 700; margin-top: 4px; }}
-  .gates-grid {{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-  }}
-  .gate-card {{
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--pass);
-    border-radius: 10px;
-    padding: 12px 14px;
-  }}
-  .gate-card.fail {{ border-left-color: var(--fail); }}
-  .gate-head {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; }}
-  .gate-name {{ font-weight: 600; font-size: 0.92rem; }}
-  .gate-detail {{ color: var(--muted); font-size: 0.83rem; margin-top: 6px; word-break: break-word; }}
-  .card {{
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 18px;
-    margin-bottom: 18px;
-    overflow-x: auto;
-  }}
-  .charts-two-col {{
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
-    gap: 16px;
-  }}
-  .chart-svg {{ width: 100%; height: auto; display: block; }}
-  .chart-title {{ fill: #f1f5f9; font-size: 13px; font-weight: 600; }}
-  .chart-subtitle {{ fill: #94a3b8; font-size: 11px; }}
-  .axis-label {{ fill: #94a3b8; font-size: 11px; }}
-  .mono-label {{ fill: #cbd5e1; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }}
-  .bar-value {{ fill: #e2e8f0; font-size: 10.5px; }}
-  .legend-label {{ fill: #cbd5e1; font-size: 11px; }}
-  .gridline {{ stroke: #253352; stroke-width: 1; }}
-  .gridline-v {{ stroke: #1d2942; stroke-width: 1; }}
-  .restart-marker {{ stroke: #f59e0b; stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.8; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 0.88rem; }}
-  th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }}
-  th {{ color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }}
-  tr:last-child td {{ border-bottom: none; }}
-  .mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; }}
-  .dot {{ display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }}
-  .tag-restart {{
-    margin-left: 6px;
-    font-size: 0.72rem;
-    padding: 1px 6px;
-    border-radius: 6px;
-    background: rgba(245, 158, 11, 0.2);
-    color: #fbbf24;
-  }}
-  .muted {{ color: var(--muted); font-size: 0.8rem; }}
-  .text-fail {{ color: #f87171; font-weight: 700; }}
-  .text-warn {{ color: #fbbf24; font-weight: 700; }}
-  .tab-bar {{ display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }}
-  .tab-btn {{
-    background: #1e293b;
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 6px 14px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 0.85rem;
-  }}
-  .tab-btn.active {{ background: var(--accent); color: #0b1120; border-color: var(--accent); }}
-  .tab-panel {{ display: none; }}
-  .tab-panel.active {{ display: block; }}
-  pre {{
-    margin: 0;
-    padding: 12px;
-    background: #0b1120;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.82rem;
-    overflow-x: auto;
-    color: #cbd5e1;
-  }}
-  .empty-chart {{ color: var(--muted); padding: 20px; text-align: center; }}
-</style>
+<style>{REPORT_CSS}</style>
 </head>
 <body>
 <div class="container">
@@ -731,6 +734,355 @@ function showTab(id) {{
     return output_path
 
 
+def generate_load_html_report(metrics: dict[str, Any], output_path: Path) -> Path:
+    """Renders load-test metrics dict into a self-contained HTML report with inline SVG charts."""
+    run = metrics["run"]
+    steps: list[dict[str, Any]] = metrics.get("steps", [])
+    gates: list[dict[str, Any]] = metrics.get("gates", [])
+    overall_passed = bool(metrics.get("overall_passed", False))
+    counters: dict[str, Any] | None = metrics.get("counters")
+    timeseries: list[dict[str, Any]] = metrics.get("timeseries", [])
+    step_markers: list[tuple[float, str]] = [
+        (float(m["elapsed_s"]), str(m["label"])) for m in metrics.get("step_markers", [])
+    ]
+    apps_summary: dict[str, dict[str, Any]] = metrics.get("apps", {})
+
+    total_reqs = sum(int(s.get("total_req", 0)) for s in steps)
+    total_errors = sum(int(s.get("non_2xx", 0)) + int(s.get("sock_err", 0)) for s in steps)
+    peak_step = max(steps, key=lambda s: float(s.get("rps", 0.0)), default=None)
+    peak_rps_str = (
+        f"{float(peak_step['rps']):,.1f} req/s (c={peak_step['concurrency']})" if peak_step else "n/a"
+    )
+    valid_lat_steps = [s for s in steps if s.get("avg_latency_ms") is not None]
+    best_lat_step = min(valid_lat_steps, key=lambda s: float(s["avg_latency_ms"]), default=None)
+    best_lat_str = (
+        f"{best_lat_step['avg_latency']} (c={best_lat_step['concurrency']})" if best_lat_step else "n/a"
+    )
+
+    # Gate cards
+    gate_cards = []
+    for g in gates:
+        cls = "pass" if g["passed"] else "fail"
+        badge = "PASS" if g["passed"] else "FAIL"
+        gate_cards.append(
+            f'<div class="gate-card {cls}">'
+            f'<div class="gate-head"><span class="gate-name">{_esc(g["name"])}</span>'
+            f'<span class="pill {cls}">{badge}</span></div>'
+            f'<div class="gate-detail">{_esc(g["detail"])}</div>'
+            f"</div>"
+        )
+
+    # Ramp scaling bar charts
+    step_labels = [f"c={s['concurrency']}" for s in steps]
+    step_rps = [float(s.get("rps", 0.0)) for s in steps]
+    step_avg_ms = [float(s.get("avg_latency_ms") or 0.0) for s in steps]
+    step_max_ms = [float(s.get("max_latency_ms") or 0.0) for s in steps]
+
+    # Step summary table rows
+    step_rows = []
+    for s in steps:
+        ok = bool(s.get("passed", False))
+        cls = "pass" if ok else "fail"
+        badge = "PASS" if ok else "FAIL"
+        non_2xx = int(s.get("non_2xx", 0))
+        sock_err = int(s.get("sock_err", 0))
+        step_rows.append(
+            f"<tr>"
+            f"<td><strong>c={_esc(s['concurrency'])}</strong></td>"
+            f"<td>{_esc(s['threads'])}</td>"
+            f'<td><span class="pill {cls}">{badge}</span></td>'
+            f"<td><strong>{float(s.get('rps', 0.0)):,.2f}</strong> req/s</td>"
+            f"<td>{_esc(s.get('avg_latency', 'n/a'))}</td>"
+            f"<td>{_esc(s.get('stdev_latency', 'n/a'))}</td>"
+            f"<td>{_esc(s.get('max_latency', 'n/a'))}</td>"
+            f"<td>{int(s.get('total_req', 0)):,}</td>"
+            f'<td class="{"text-fail" if non_2xx else ""}">{non_2xx}</td>'
+            f'<td class="{"text-fail" if sock_err else ""}">{sock_err}</td>'
+            f"</tr>"
+        )
+
+    # Raw wrk output tabs per concurrency level
+    wrk_tab_buttons = []
+    wrk_tab_panels = []
+    for idx, s in enumerate(steps):
+        active = " active" if idx == 0 else ""
+        tab_id = f"wrk-c{s['concurrency']}"
+        wrk_tab_buttons.append(
+            f'<button class="tab-btn{active}" data-group="wrk" data-tab="{tab_id}" '
+            f'onclick="showTabGroup(\'wrk\', \'{tab_id}\')">c={_esc(s["concurrency"])}</button>'
+        )
+        wrk_tab_panels.append(
+            f'<div id="{tab_id}" class="tab-panel{active}" data-group="wrk">'
+            f'<pre>{_esc(str(s.get("raw_output", "")).rstrip())}</pre></div>'
+        )
+
+    # Optional managed-topology JVM/OS telemetry section
+    telemetry_html = ""
+    if apps_summary:
+        rss_series: dict[str, list[tuple[float, float]]] = {a: [] for a in APP_ORDER}
+        fd_series: dict[str, list[tuple[float, float]]] = {a: [] for a in APP_ORDER}
+        thread_series: dict[str, list[tuple[float, float]]] = {a: [] for a in APP_ORDER}
+        for row in timeseries:
+            app = row["application"]
+            t = float(row["elapsed_s"])
+            if row.get("rss_bytes") is not None:
+                rss_series[app].append((t, row["rss_bytes"] / (1024 * 1024)))
+            if row.get("fd_count") is not None:
+                fd_series[app].append((t, float(row["fd_count"])))
+            if row.get("os_threads") is not None:
+                thread_series[app].append((t, float(row["os_threads"])))
+
+        heap_groups = [a for a in APP_ORDER if a in apps_summary]
+        heap_base = [apps_summary[a]["baseline"]["total_live_bytes"] / (1024 * 1024) for a in heap_groups]
+        heap_final = [apps_summary[a]["final"]["total_live_bytes"] / (1024 * 1024) for a in heap_groups]
+
+        mem_rows = []
+        gc_rows = []
+        for app in heap_groups:
+            info = apps_summary[app]
+            base = info["baseline"]
+            fin = info["final"]
+            delta_mb = (fin["total_live_bytes"] - base["total_live_bytes"]) / (1024 * 1024)
+            mem_rows.append(
+                f"<tr>"
+                f'<td><span class="dot" style="background:{APP_COLORS[app]}"></span><strong>{_esc(app)}</strong></td>'
+                f"<td>{_fmt_mib(base['total_live_bytes'])} &rarr; {_fmt_mib(fin['total_live_bytes'])} ({delta_mb:+.1f} MiB)</td>"
+                f"<td>{_fmt_mib(base['rss_bytes'])} &rarr; {_fmt_mib(fin['rss_bytes'])} (peak {_fmt_mib(info.get('peak_rss_bytes'))})</td>"
+                f"<td>{base.get('fd_count', 'n/a')} &rarr; {fin.get('fd_count', 'n/a')} (peak {info.get('peak_fd_count', 'n/a')})</td>"
+                f"<td>{base.get('os_threads', 'n/a')} &rarr; {fin.get('os_threads', 'n/a')} (peak {info.get('peak_os_threads', 'n/a')})</td>"
+                f"</tr>"
+            )
+            pc = info.get("perf_final") or {}
+            td = info.get("threads_final") or {}
+            states = td.get("state_counts", {})
+            blocked = states.get("BLOCKED", 0)
+            deadlocks = td.get("deadlock_count", 0)
+            state_summary = ", ".join(f"{k}:{v}" for k, v in sorted(states.items())) or "n/a"
+            gc_rows.append(
+                f"<tr>"
+                f'<td><span class="dot" style="background:{APP_COLORS[app]}"></span><strong>{_esc(app)}</strong></td>'
+                f"<td>{pc.get('young_gc_count', 0)} ({pc.get('young_gc_ms', 0.0):.1f} ms)</td>"
+                f"<td>{pc.get('full_gc_count', 0)} ({pc.get('full_gc_ms', 0.0):.1f} ms)</td>"
+                f"<td>{pc.get('safepoint_count', 0)} ({pc.get('safepoint_ms', 0.0):.1f} ms)</td>"
+                f"<td>{pc.get('loaded_classes', 0):,}</td>"
+                f'<td class="{"text-fail" if deadlocks else ""}">{deadlocks}</td>'
+                f'<td class="{"text-warn" if blocked else ""}">{blocked} <span class="muted">({_esc(state_summary)})</span></td>'
+                f"</tr>"
+            )
+
+        tracked_classes = metrics.get("tracked_classes", [])
+        tracked_rows = []
+        for cls in tracked_classes:
+            cells = []
+            for app in heap_groups:
+                info = apps_summary[app]
+                b_cnt = info["baseline"].get("tracked_classes", {}).get(cls, {}).get("instances", 0)
+                f_cnt = info["final"].get("tracked_classes", {}).get(cls, {}).get("instances", 0)
+                cells.append(f"<td>{b_cnt} &rarr; <strong>{f_cnt}</strong></td>")
+            tracked_rows.append(
+                f'<tr><td class="mono" title="{_esc(cls)}">{_esc(_short_class_name(cls))}</td>{"".join(cells)}</tr>'
+            )
+
+        hist_buttons = []
+        hist_panels = []
+        for idx, app in enumerate(heap_groups):
+            active = " active" if idx == 0 else ""
+            tab_id = f"hist-{app}"
+            hist_buttons.append(
+                f'<button class="tab-btn{active}" data-group="hist" data-tab="{tab_id}" '
+                f'onclick="showTabGroup(\'hist\', \'{tab_id}\')">{_esc(app)}</button>'
+            )
+            top_classes = apps_summary[app]["final"].get("top_classes", [])
+            hist_panels.append(
+                f'<div id="{tab_id}" class="tab-panel{active}" data-group="hist">'
+                f"{_svg_class_histogram(app, top_classes)}</div>"
+            )
+
+        telemetry_html = f"""
+  <h2>Runtime telemetry charts</h2>
+  <div class="card">
+    {_svg_line_chart("Process RSS Over Time", "MiB (/proc VmRSS)", rss_series, step_markers, unit=" MiB")}
+  </div>
+  <div class="charts-two-col">
+    <div class="card">
+      {_svg_line_chart("Open File Descriptors Over Time", "FD count (/proc/fd)", fd_series, step_markers, width=620, height=260)}
+    </div>
+    <div class="card">
+      {_svg_line_chart("OS Platform Threads Over Time", "Threads (/proc/status)", thread_series, step_markers, width=620, height=260)}
+    </div>
+  </div>
+  <div class="card">
+    {_svg_grouped_bars("Post-GC Live Heap (Baseline vs Final)", "MiB (jcmd GC.class_histogram)", heap_groups, [("Baseline", "#38bdf8", heap_base), ("Final", "#34d399", heap_final)], unit=" MiB")}
+  </div>
+
+  <h2>Top live classes histogram (post-GC)</h2>
+  <div class="card">
+    <div class="tab-bar">{"".join(hist_buttons)}</div>
+    {"".join(hist_panels)}
+  </div>
+
+  <h2>Memory, file descriptors, and threads</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Application</th>
+          <th>Live Heap (base &rarr; final)</th>
+          <th>Process RSS (base &rarr; final)</th>
+          <th>Open FDs (base &rarr; final)</th>
+          <th>OS Threads (base &rarr; final)</th>
+        </tr>
+      </thead>
+      <tbody>{"".join(mem_rows)}</tbody>
+    </table>
+  </div>
+
+  <h2>GC pauses, safepoints, classloading, and thread states</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Application</th>
+          <th>Young GC</th>
+          <th>Full GC</th>
+          <th>Safepoints</th>
+          <th>Loaded Classes</th>
+          <th>Deadlocks</th>
+          <th>BLOCKED (All States)</th>
+        </tr>
+      </thead>
+      <tbody>{"".join(gc_rows)}</tbody>
+    </table>
+  </div>
+
+  <h2>Tracked Casual / Netty / Narayana live instances (baseline &rarr; final)</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Class</th>
+          {"".join(f"<th>{_esc(app)}</th>" for app in heap_groups)}
+        </tr>
+      </thead>
+      <tbody>{"".join(tracked_rows)}</tbody>
+    </table>
+  </div>
+"""
+
+    extra_kpis = ""
+    if counters:
+        extra_kpis = (
+            f'<div class="kpi"><div class="kpi-label">2PC Committed</div>'
+            f'<div class="kpi-value">{counters["post_front"]:,}</div></div>'
+            f'<div class="kpi"><div class="kpi-label">DB Balance</div>'
+            f'<div class="kpi-value">{counters["db1_pct"]}% / {counters["db2_pct"]}%</div></div>'
+        )
+
+    banner_cls = "pass" if overall_passed else "fail"
+    banner_text = "PASS" if overall_passed else "FAIL"
+    fsync_meta = (
+        f' &middot; ObjectStore fsync: <strong>{"on" if run.get("fsync") else "off"}</strong>'
+        if "fsync" in run
+        else ""
+    )
+
+    html_doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Casual Quarkus Load Report — {_esc(run["run_id"])}</title>
+<style>{REPORT_CSS}</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Casual Quarkus Load Test Report</h1>
+      <div class="meta">
+        Run ID: <strong class="mono">{_esc(run["run_id"])}</strong> &middot;
+        Mode: <strong>{_esc(run["mode"])}</strong> &middot;
+        Service: <strong class="mono">{_esc(run["service"])}</strong> &middot;
+        Duration / step: <strong>{_esc(run["duration"])}</strong>{fsync_meta}
+      </div>
+    </div>
+    <span class="pill big {banner_cls}">{banner_text}</span>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total Requests</div><div class="kpi-value">{total_reqs:,}</div></div>
+    <div class="kpi"><div class="kpi-label">Peak Throughput</div><div class="kpi-value">{_esc(peak_rps_str)}</div></div>
+    <div class="kpi"><div class="kpi-label">Best Avg Latency</div><div class="kpi-value">{_esc(best_lat_str)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Errors</div><div class="kpi-value">{total_errors}</div></div>
+    {extra_kpis}
+  </section>
+
+  <h2>Verification gates</h2>
+  <section class="gates-grid">
+    {"".join(gate_cards)}
+  </section>
+
+  <h2>Concurrency scaling charts</h2>
+  <div class="charts-two-col">
+    <div class="card">
+      {_svg_grouped_bars("Throughput vs Concurrency", "Requests / second", step_labels, [("Throughput", "#38bdf8", step_rps)], unit=" req/s", width=620, height=270)}
+    </div>
+    <div class="card">
+      {_svg_grouped_bars("Latency vs Concurrency", "Milliseconds", step_labels, [("Avg Latency", "#34d399", step_avg_ms), ("Max Latency", "#fbbf24", step_max_ms)], unit=" ms", width=620, height=270)}
+    </div>
+  </div>
+
+  <h2>Concurrency ramp results</h2>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Concurrency</th>
+          <th>Threads</th>
+          <th>Status</th>
+          <th>Throughput</th>
+          <th>Avg Latency</th>
+          <th>Stdev</th>
+          <th>Max Latency</th>
+          <th>Requests</th>
+          <th>Non-2xx</th>
+          <th>Socket Errors</th>
+        </tr>
+      </thead>
+      <tbody>{"".join(step_rows)}</tbody>
+    </table>
+  </div>
+
+  {telemetry_html}
+
+  <h2>Load generator output (wrk)</h2>
+  <div class="card">
+    <div class="tab-bar">{"".join(wrk_tab_buttons)}</div>
+    {"".join(wrk_tab_panels)}
+  </div>
+</div>
+<script>
+function showTabGroup(group, id) {{
+  document.querySelectorAll('.tab-panel[data-group="' + group + '"]').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn[data-group="' + group + '"]').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelector('.tab-btn[data-group="' + group + '"][data-tab="' + id + '"]').classList.add('active');
+}}
+</script>
+</body>
+</html>
+"""
+    output_path.write_text(html_doc, encoding="utf-8")
+    return output_path
+
+
+def generate_report(metrics: dict[str, Any], output_path: Path) -> Path:
+    """Dispatches to the chaos or load report renderer based on metrics['report_type']."""
+    if metrics.get("report_type") == "load":
+        return generate_load_html_report(metrics, output_path)
+    return generate_html_report(metrics, output_path)
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("Usage: report_generator.py <run-log-directory>", file=sys.stderr)
@@ -741,7 +1093,7 @@ def main() -> int:
         print(f"Error: metrics.json not found in {log_dir}", file=sys.stderr)
         return 1
     metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
-    out = generate_html_report(metrics, log_dir / "report.html")
+    out = generate_report(metrics, log_dir / "report.html")
     print(f"Generated {out}")
     return 0
 

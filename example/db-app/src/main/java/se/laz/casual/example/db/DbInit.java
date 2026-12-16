@@ -12,6 +12,7 @@ import jakarta.inject.Inject;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.logging.Logger;
@@ -19,10 +20,16 @@ import java.util.logging.Logger;
 @ApplicationScoped
 public class DbInit
 {
+    static final int SHARD_COUNT = 2048;
     private static final Logger LOG = Logger.getLogger(DbInit.class.getName());
 
+    private final DataSource dataSource;
+
     @Inject
-    DataSource dataSource;
+    public DbInit(DataSource dataSource)
+    {
+        this.dataSource = dataSource;
+    }
 
     void onStart(@Observes StartupEvent ev)
     {
@@ -30,12 +37,20 @@ public class DbInit
              Statement stmt = conn.createStatement())
         {
             stmt.execute("CREATE TABLE IF NOT EXISTS counter (id INT PRIMARY KEY, \"VALUE\" BIGINT NOT NULL)");
-            stmt.execute("MERGE INTO counter KEY(id) VALUES (1, 0)");
+            try (PreparedStatement merge = conn.prepareStatement("MERGE INTO counter KEY(id) VALUES (?, 0)"))
+            {
+                for (int id = 1; id <= SHARD_COUNT; id++)
+                {
+                    merge.setInt(1, id);
+                    merge.addBatch();
+                }
+                merge.executeBatch();
+            }
             LOG.info("Counter table initialized");
         }
         catch (SQLException e)
         {
-            throw new RuntimeException("Failed to initialize counter table", e);
+            throw new IllegalStateException("Failed to initialize counter table", e);
         }
     }
 }

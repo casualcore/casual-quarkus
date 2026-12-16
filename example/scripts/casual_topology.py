@@ -537,6 +537,7 @@ class Topology:
         pool_churn: bool = False,
         idle_timeout_minutes: int | None = None,
         enable_nmt: bool = True,
+        fsync: bool = False,
         required_executables: tuple[str, ...] = ("java", "jcmd"),
     ) -> None:
         self.base_dir = base_dir
@@ -546,6 +547,7 @@ class Topology:
         self.pool_churn = pool_churn
         self.idle_timeout_minutes = idle_timeout_minutes
         self.enable_nmt = enable_nmt
+        self.fsync = fsync
         self.extra_jvm_opts = list(extra_jvm_opts or [])
         java_opts_env = os.environ.get("JAVA_OPTS", "").strip()
         if java_opts_env:
@@ -625,12 +627,14 @@ class Topology:
         env["CASUAL_FIELD_TABLE"] = str(self.field_table_file)
 
         nmt_opts = [NMT_OPTION] if self.enable_nmt else []
+        fsync_opts = [] if self.fsync else ["-DObjectStoreEnvironmentBean.objectStoreSync=false"]
         cmd = [
             "java",
             NATIVE_ACCESS_OPTION,
             *nmt_opts,
             *SHUTDOWN_LOG_OPTS,
             *self._app_pool_opts(key),
+            *fsync_opts,
             *self.extra_jvm_opts,
             "-Dquarkus.transaction-manager.object-store.type=file-system",
             f"-Dquarkus.transaction-manager.object-store.directory={self.store_root / key}",

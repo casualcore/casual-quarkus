@@ -54,6 +54,18 @@ instances under pool churn, add `--pool-churn`:
 ./example/scripts/chaos-soak-test.py 2m 50 30 30 random-node --pool-churn
 ```
 
+To run sustained steady-state load on the same five-application topology without restarting any process (with `0.0%` default error tolerance and full JVM/OS telemetry), use `none` mode:
+
+```bash
+./example/scripts/chaos-soak-test.py 10m 50 30 30 none
+```
+
+To run a stepped concurrency ramp (`10` through `1000` connections) across the five-application topology, run:
+
+```bash
+./example/scripts/load-test.py 5s
+```
+
 To run the deterministic cold-start 2PC XA check (which forces `ConnectionFactoryEntryStore` to initialize inside active
 JTA transactions), run:
 
@@ -67,9 +79,9 @@ JTA transactions), run:
 | :--- | :--- | :--- |
 | `duration` | `2h` | Sets the `wrk` load duration, such as `2m`, `10m`, `1h`, or `2h`. |
 | `concurrency` | `50` | Sets the number of concurrent HTTP connections. |
-| `chaos_interval` | `60` | Sets the number of seconds between chaos cycles. |
+| `chaos_interval` | `60` | Sets the number of seconds between chaos cycles (or telemetry samples in `none` mode). |
 | `grace_period` | `30` | Sets how many seconds the harness waits after `SIGTERM` before it sends `SIGKILL`. |
-| `mode` | `random-node` | Selects `random-node` or `all`. |
+| `mode` | `random-node` | Selects `none`, `random-node`, or `all`. |
 
 ### Optional flags
 
@@ -79,11 +91,13 @@ JTA transactions), run:
 | `--pool-churn` | `POOL_CHURN` | `false` | Activates the `%churn` profile (`min-size=0`, `initial-size=0`, `max-size=100`, `idle-timeout-minutes=1`) on `front-app` and `node-app` and verifies idle eviction after load stops. |
 | `--idle-timeout-minutes` | `IDLE_TIMEOUT_MINUTES` | `1` in `--pool-churn` mode; IronJacamar default (`30`) otherwise | Overrides `quarkus.ironjacamar.<ra>.ra.cm.pool.config.idle-timeout-minutes` for `front-app` and `node-app` pools. |
 | `--idle-eviction-wait` | `IDLE_EVICTION_WAIT` | `2 * idle_timeout_minutes * 60 + 30` (`150` for `1m`) | Sets the maximum seconds the harness polls with zero load after `wrk` finishes in `--pool-churn` mode for IronJacamar idle eviction to shrink live `CasualManagedConnection` instances. |
-| `--max-error-rate-pct` | `MAX_ERROR_RATE_PCT` | `1.0` | Sets the maximum allowed percentage of non-2xx responses during load. |
+| `--max-error-rate-pct` | `MAX_ERROR_RATE_PCT` | `0.0` in `none` mode; `1.0` otherwise | Sets the maximum allowed percentage of non-2xx responses during load. |
 | `--max-live-heap-growth-mb` | `MAX_LIVE_HEAP_GROWTH_MB` | Unset (informational) | Optional fail gate for maximum allowed post-GC live heap growth (in MiB) on non-restarted applications between baseline and end of run. |
+| `--fsync` | `OBJECT_STORE_FSYNC` | `false` | Enables synchronous Narayana `ObjectStore` disk `fsync()` calls. Disabled by default (`-DObjectStoreEnvironmentBean.objectStoreSync=false`) so local SSD flush latency does not cap 2PC throughput while `ObjectStore` in-doubt files remain written to and visible on the filesystem. |
 
 Use the modes as follows:
 
+- `none` runs steady-state load without restarting any application, sampling lightweight telemetry every `chaos_interval` seconds and enforcing `0.0%` non-2xx errors by default.
 - `random-node` restarts either node application. Both database applications and the front application remain running during the load.
 - `all` cycles through node restarts, restarts of each database application, and a rolling restart of both nodes.
 
@@ -138,11 +152,11 @@ Each run creates a unique directory under `example/logs/`. The directory contain
 The script fails when any of these conditions occurs:
 
 - The load generator fails, records socket/timeout errors, or records no successful request.
-- No chaos event occurs.
+- No chaos event occurs (in `random-node` or `all` mode).
 - An application exits unexpectedly or does not recover within the readiness window.
 - The first cold-start transactional request after the reverse topology connects does not return HTTP `200`.
 - Either reverse-inbound database instance reports `0` committed hits on `GET /counter` after load completes.
-- Committed 2PC counters fall outside the expected bounds (`front_delta` outside `[wrk_success + probes, wrk_success + probes + concurrency]`, or `front != db1 + db2` in `random-node` mode).
+- Committed 2PC counters fall outside the expected bounds (`front_delta` outside `[wrk_success + probes, wrk_success + probes + concurrency]`, or `front != db1 + db2` in `none` and `random-node` modes).
 - Live `CasualManagedConnection` instances exceed the retention bound (at most `2` per app after idle eviction in `--pool-churn` mode).
 - A transaction-store file remains after orderly shutdown.
 - An application exceeds the grace period and requires `SIGKILL`, or logs `Drain timeout reached`.

@@ -23,7 +23,7 @@ import java.util.logging.Logger;
 @ApplicationScoped
 public class FrontDbInit
 {
-    static final int SHARD_COUNT = 1024;
+    static final int SHARD_COUNT = 2048;
     private static final Logger LOG = Logger.getLogger(FrontDbInit.class.getName());
 
     private final DataSource dataSource;

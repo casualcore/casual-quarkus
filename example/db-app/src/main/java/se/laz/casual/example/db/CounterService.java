@@ -19,27 +19,41 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @ApplicationScoped
 public class CounterService
 {
+    private final DataSource dataSource;
+    private final AtomicInteger shardSequence = new AtomicInteger();
+
     @Inject
-    DataSource dataSource;
+    public CounterService(DataSource dataSource)
+    {
+        this.dataSource = dataSource;
+    }
 
     @CasualService(name = "db_counter", category = "db")
     @Transactional(Transactional.TxType.REQUIRED)
     public InboundResponse incrementCounter(InboundRequest request)
     {
-        try (Connection conn = dataSource.getConnection())
+        int shardId = Math.floorMod(shardSequence.getAndIncrement(), DbInit.SHARD_COUNT) + 1;
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement update = conn.prepareStatement(
+                     "UPDATE counter SET \"VALUE\" = \"VALUE\" + 1 WHERE id = ?");
+             PreparedStatement select = conn.prepareStatement(
+                     "SELECT \"VALUE\" FROM counter WHERE id = ?"))
         {
-            PreparedStatement update = conn.prepareStatement(
-                    "UPDATE counter SET \"VALUE\" = \"VALUE\" + 1 WHERE id = 1");
+            update.setInt(1, shardId);
             update.executeUpdate();
 
-            ResultSet rs = conn.createStatement().executeQuery(
-                    "SELECT \"VALUE\" FROM counter WHERE id = 1");
-            rs.next();
-            long newValue = rs.getLong(1);
+            select.setInt(1, shardId);
+            long newValue;
+            try (ResultSet rs = select.executeQuery())
+            {
+                rs.next();
+                newValue = rs.getLong(1);
+            }
 
             return InboundResponse.createBuilder()
                     .buffer(OctetBuffer.of(String.valueOf(newValue).getBytes(StandardCharsets.UTF_8)))
@@ -47,7 +61,7 @@ public class CounterService
         }
         catch (SQLException e)
         {
-            throw new RuntimeException("Counter update failed", e);
+            throw new IllegalStateException("Counter update failed", e);
         }
     }
 }

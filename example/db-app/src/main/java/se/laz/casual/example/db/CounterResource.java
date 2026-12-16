@@ -6,6 +6,7 @@
 package se.laz.casual.example.db;
 
 import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -30,11 +31,12 @@ public class CounterResource
 
     @GET
     @Produces(MediaType.TEXT_PLAIN)
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public long getCounter()
     {
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("SELECT \"VALUE\" FROM counter WHERE id = 1"))
+             ResultSet rs = stmt.executeQuery("SELECT COALESCE(SUM(\"VALUE\"), 0) FROM counter"))
         {
             if (rs.next())
             {
