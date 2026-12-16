@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import se.laz.casual.quarkus.validation.CasualResourceAdapterNameException;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 class MissingCasualResourceAdapterTest
 {
     @RegisterExtension
@@ -21,5 +23,6 @@ class MissingCasualResourceAdapterTest
     void startupRequiresAnAdapterNamedCasual()
     {
         // QuarkusUnitTest verifies the startup failure before this method runs.
+        fail("QuarkusUnitTest should have verified the failure before this method runs");
     }
 }
