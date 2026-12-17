@@ -45,6 +45,10 @@ public final class CasualQuarkusOutboundConfigurationValidator
             throw new InvalidPropertyException("Each Casual resource adapter requires an explicit name. "
                     + "Use quarkus.ironjacamar.<name>.ra.kind=casual.");
         }
+        if(null == config)
+        {
+            throw new InvalidPropertyException("configuration is missing for: " + id);
+        }
         String host = requiredValue(id, config, HOST);
         int port = requiredInteger(id, config, PORT);
         String poolName = requiredValue(id, config, NETWORK_CONNECTION_POOL_NAME);
@@ -63,10 +67,6 @@ public final class CasualQuarkusOutboundConfigurationValidator
     private static String requiredValue(String id, Map<String, String> config, String key)
             throws InvalidPropertyException
     {
-        if (config == null)
-        {
-            throw invalidProperty(id, key, "is missing because the resource adapter has no configuration");
-        }
         String value = config.get(key);
         if (value == null || value.isBlank())
         {
