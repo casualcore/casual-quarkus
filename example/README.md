@@ -55,6 +55,29 @@ and
 QUARKUS_PROFILE=peer CASUAL_CONFIG_FILE=$(pwd)/config/casual-config-domain-two.json CASUAL_FIELD_TABLE=$(pwd)/config/casual-fields.json java --enable-native-access=ALL-UNNAMED -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5006 -jar example-app/build/quarkus-app/quarkus-run.jar
 ```
 
+To build a native executable with a containerized Mandrel builder, run:
+
+```sh
+./gradlew :example-app:clean :example-app:build \
+  -Dquarkus.native.enabled=true \
+  -Dquarkus.native.container-build=true \
+  -Dquarkus.package.jar.enabled=false
+```
+
+This command disables JAR output for the native build invocation. Standard builds package the application as a fast JAR.
+
+Run the native executable as the first peer:
+
+```sh
+CASUAL_CONFIG_FILE=$(pwd)/config/casual-config.json CASUAL_FIELD_TABLE=$(pwd)/config/casual-fields.json ./example-app/build/example-app-1.0.0-runner
+```
+
+In another terminal, run the same native executable with the `peer` profile:
+
+```sh
+QUARKUS_PROFILE=peer CASUAL_CONFIG_FILE=$(pwd)/config/casual-config-domain-two.json CASUAL_FIELD_TABLE=$(pwd)/config/casual-fields.json ./example-app/build/example-app-1.0.0-runner
+```
+
 Test the fielded service:
 ```sh
 curl 'localhost:8080/casual/simpleObject?id=42&name=bob'

@@ -14,7 +14,7 @@ Currently builds with `Casual JCA 3.8.7` and `Casual Caller 3.5.2`.
 
 **Gradle:**
 ```groovy
-implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.3'
+implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.4'
 ```
 
 **Maven:**
@@ -22,7 +22,7 @@ implementation 'se.laz.casual:casual-quarkus:1.0.0-beta.3'
 <dependency>
     <groupId>se.laz.casual</groupId>
     <artifactId>casual-quarkus</artifactId>
-    <version>1.0.0-beta.3</version>
+    <version>1.0.0-beta.4</version>
 </dependency>
 ```
 

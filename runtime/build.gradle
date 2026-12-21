@@ -39,6 +39,8 @@ dependencies {
     implementation libs.casual_caller
 
     implementation 'io.quarkus:quarkus-scheduler'
+    // Casual inbound handlers reference EJB transaction metadata, which native-image resolves eagerly.
+    implementation libs.jakarta_ejb_api
     
     annotationProcessor "io.quarkus:quarkus-extension-processor:${quarkusVersion}"
 

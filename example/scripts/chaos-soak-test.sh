@@ -13,6 +13,7 @@ CONCURRENCY=${2:-"50"}
 CHAOS_INTERVAL=${3:-"60"}
 GRACE_PERIOD=${4:-30} # Kubernetes default grace period in seconds
 CHAOS_MODE=${5:-"random-node"} # random-node or all
+APPLICATION_MODE=${6:-"fast-jar"} # fast-jar or native
 RESTART_PAUSE=${RESTART_PAUSE:-5}
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -39,12 +40,44 @@ case "$CHAOS_MODE" in
     random-node|all) ;;
     *) fail "Unknown chaos mode: $CHAOS_MODE (expected random-node or all)." ;;
 esac
-for executable in wrk curl java find; do
+
+find_native_executable() {
+    local application=$1
+    local build_directory="$BASE_DIR/$application/build"
+    local -a matches=("$build_directory/$application-"*-runner)
+
+    if [ "${#matches[@]}" -ne 1 ] || [ ! -x "${matches[0]}" ]; then
+        fail "Expected one native executable for $application in $build_directory."
+    fi
+    printf '%s\n' "${matches[0]}"
+}
+
+case "$APPLICATION_MODE" in
+    fast-jar)
+        FRONT_EXECUTABLE="$BASE_DIR/front-app/build/quarkus-app/quarkus-run.jar"
+        NODE_EXECUTABLE="$BASE_DIR/node-app/build/quarkus-app/quarkus-run.jar"
+        DB_EXECUTABLE="$BASE_DIR/db-app/build/quarkus-app/quarkus-run.jar"
+        ;;
+    native)
+        FRONT_EXECUTABLE=$(find_native_executable front-app)
+        NODE_EXECUTABLE=$(find_native_executable node-app)
+        DB_EXECUTABLE=$(find_native_executable db-app)
+        ;;
+    *) fail "Unknown application mode: $APPLICATION_MODE (expected fast-jar or native)." ;;
+esac
+for executable in wrk curl find; do
     command -v "$executable" >/dev/null || fail "Required executable not found: $executable"
 done
-for app in front-app node-app db-app; do
-    [[ -r "$BASE_DIR/$app/build/quarkus-app/quarkus-run.jar" ]] || fail "Build $app before running this script."
-done
+if [ "$APPLICATION_MODE" = "fast-jar" ]; then
+    command -v java >/dev/null || fail "Required executable not found: java"
+    for executable in "$FRONT_EXECUTABLE" "$NODE_EXECUTABLE" "$DB_EXECUTABLE"; do
+        [[ -r "$executable" ]] || fail "Missing fast JAR: $executable"
+    done
+else
+    for executable in "$FRONT_EXECUTABLE" "$NODE_EXECUTABLE" "$DB_EXECUTABLE"; do
+        [[ -x "$executable" ]] || fail "Missing native executable: $executable"
+    done
+fi
 [[ -r "$LUA_SCRIPT" ]] || fail "Missing load script: $LUA_SCRIPT"
 [[ -r "$FIELD_TABLE_FILE" ]] || fail "Missing field table: $FIELD_TABLE_FILE"
 for app in front node1 node2 db; do
@@ -63,6 +96,7 @@ echo "Concurrency:    $CONCURRENCY"
 echo "Chaos Interval: ${CHAOS_INTERVAL}s"
 echo "Grace Period:   ${GRACE_PERIOD}s"
 echo "Chaos Mode:     $CHAOS_MODE"
+echo "Application:    $APPLICATION_MODE"
 echo "Restart pause:  ${RESTART_PAUSE}s"
 echo "Object stores:  $STORE_ROOT"
 echo "========================================================"
@@ -120,6 +154,39 @@ SHUTDOWN_LOG_OPTS=(
     '-Dquarkus.log.category."se.laz.casual.network.outbound.NettyNetworkConnection".level=INFO'
     '-Dquarkus.log.category."se.laz.casual.quarkus.CasualShutdownDelayHandler".level=INFO'
 )
+LAST_STARTED_PID=""
+
+launch_app() {
+    local executable=$1
+    local log_file=$2
+    local object_store=$3
+    local node_name=$4
+    local -a command
+    local -a additional_options=()
+
+    if [ -n "$JAVA_OPTS" ]; then
+        read -r -a additional_options <<< "$JAVA_OPTS"
+    fi
+
+    if [ "$APPLICATION_MODE" = "native" ]; then
+        command=("$executable")
+    else
+        command=(java "$NATIVE_ACCESS_OPTION")
+    fi
+    command+=(
+        "${SHUTDOWN_LOG_OPTS[@]}"
+        "${additional_options[@]}"
+        -Dquarkus.transaction-manager.object-store.type=file-system
+        "-Dquarkus.transaction-manager.object-store.directory=$object_store"
+        "-Dquarkus.transaction-manager.node-name=$node_name"
+    )
+    if [ "$APPLICATION_MODE" = "fast-jar" ]; then
+        command+=(-jar "$executable")
+    fi
+
+    "${command[@]}" >> "$log_file" 2>&1 &
+    LAST_STARTED_PID=$!
+}
 
 start_node1() {
     echo "[$(date +%T)] Starting Node 1 (reverse outbound port 7785, inbound 7771)..."
@@ -127,10 +194,8 @@ start_node1() {
     CASUAL_CALLER_CONFIG_FILE="$BASE_DIR/config/caller-config.json" \
     CASUAL_CONFIG_FILE="$BASE_DIR/config/casual-config-node-one-reverse.json" \
     CASUAL_FIELD_TABLE="$FIELD_TABLE_FILE" \
-    java "$NATIVE_ACCESS_OPTION" "${SHUTDOWN_LOG_OPTS[@]}" $JAVA_OPTS -Dquarkus.transaction-manager.object-store.type=file-system \
-    -Dquarkus.transaction-manager.object-store.directory="$STORE_ROOT/node1" \
-    -Dquarkus.transaction-manager.node-name="chaos-node1" -jar "$BASE_DIR/node-app/build/quarkus-app/quarkus-run.jar" >> "$LOG_DIR/node1.log" 2>&1 &
-    PID_NODE1=$!
+    launch_app "$NODE_EXECUTABLE" "$LOG_DIR/node1.log" "$STORE_ROOT/node1" "chaos-node1"
+    PID_NODE1=$LAST_STARTED_PID
 }
 
 start_node2() {
@@ -139,10 +204,8 @@ start_node2() {
     CASUAL_CALLER_CONFIG_FILE="$BASE_DIR/config/caller-config.json" \
     CASUAL_CONFIG_FILE="$BASE_DIR/config/casual-config-node-two-reverse.json" \
     CASUAL_FIELD_TABLE="$FIELD_TABLE_FILE" \
-    java "$NATIVE_ACCESS_OPTION" "${SHUTDOWN_LOG_OPTS[@]}" $JAVA_OPTS -Dquarkus.transaction-manager.object-store.type=file-system \
-    -Dquarkus.transaction-manager.object-store.directory="$STORE_ROOT/node2" \
-    -Dquarkus.transaction-manager.node-name="chaos-node2" -jar "$BASE_DIR/node-app/build/quarkus-app/quarkus-run.jar" >> "$LOG_DIR/node2.log" 2>&1 &
-    PID_NODE2=$!
+    launch_app "$NODE_EXECUTABLE" "$LOG_DIR/node2.log" "$STORE_ROOT/node2" "chaos-node2"
+    PID_NODE2=$LAST_STARTED_PID
 }
 
 start_db() {
@@ -150,10 +213,8 @@ start_db() {
     CASUAL_CALLER_CONFIG_FILE="$BASE_DIR/config/caller-config.json" \
     CASUAL_CONFIG_FILE="$BASE_DIR/config/casual-config-db-reverse.json" \
     CASUAL_FIELD_TABLE="$FIELD_TABLE_FILE" \
-    java "$NATIVE_ACCESS_OPTION" "${SHUTDOWN_LOG_OPTS[@]}" $JAVA_OPTS -Dquarkus.transaction-manager.object-store.type=file-system \
-    -Dquarkus.transaction-manager.object-store.directory="$STORE_ROOT/db" \
-    -Dquarkus.transaction-manager.node-name="chaos-db" -jar "$BASE_DIR/db-app/build/quarkus-app/quarkus-run.jar" >> "$LOG_DIR/db.log" 2>&1 &
-    PID_DB=$!
+    launch_app "$DB_EXECUTABLE" "$LOG_DIR/db.log" "$STORE_ROOT/db" "chaos-db"
+    PID_DB=$LAST_STARTED_PID
 }
 
 start_front() {
@@ -161,10 +222,8 @@ start_front() {
     CASUAL_CALLER_CONFIG_FILE="$BASE_DIR/config/caller-config.json" \
     CASUAL_CONFIG_FILE="$BASE_DIR/config/casual-config-front.json" \
     CASUAL_FIELD_TABLE="$FIELD_TABLE_FILE" \
-    java "$NATIVE_ACCESS_OPTION" "${SHUTDOWN_LOG_OPTS[@]}" $JAVA_OPTS -Dquarkus.transaction-manager.object-store.type=file-system \
-    -Dquarkus.transaction-manager.object-store.directory="$STORE_ROOT/front" \
-    -Dquarkus.transaction-manager.node-name="chaos-front" -jar "$BASE_DIR/front-app/build/quarkus-app/quarkus-run.jar" >> "$LOG_DIR/front.log" 2>&1 &
-    PID_FRONT=$!
+    launch_app "$FRONT_EXECUTABLE" "$LOG_DIR/front.log" "$STORE_ROOT/front" "chaos-front"
+    PID_FRONT=$LAST_STARTED_PID
 }
 
 kill_app() {

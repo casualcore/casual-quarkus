@@ -14,13 +14,15 @@ Before you run the test, install these commands:
 - `find`
 - `wrk`
 
+To build native executables with the container builder, install Docker or another compatible container runtime.
+
 Keep these local ports available:
 
 - HTTP: `8080`, `8081`, `8082`, and `8083`
 - Casual inbound and reverse outbound: `7771`, `7772`, `7785`, and `7786`
 - Casual event servers: `7691` through `7694`
 
-The harness runs the packaged Quarkus fast JARs. From the repository root, build the extension and example
+By default, the harness runs the packaged Quarkus fast JARs. From the repository root, build the extension and example
 applications:
 
 ```bash
@@ -30,8 +32,19 @@ cd example
 cd ..
 ```
 
-The harness starts every application with `--enable-native-access=ALL-UNNAMED` because the example configuration uses
-Netty's native epoll transport.
+In `fast-jar` mode, the harness starts every application with `--enable-native-access=ALL-UNNAMED` because the example
+configuration uses Netty's native epoll transport.
+
+To run the test with native executables, build the three topology applications from the `example` directory:
+
+```bash
+./gradlew \
+  :front-app:clean :node-app:clean :db-app:clean \
+  :front-app:build :node-app:build :db-app:build \
+  -Dquarkus.native.enabled=true \
+  -Dquarkus.native.container-build=true \
+  -Dquarkus.package.jar.enabled=false
+```
 
 ## Run the test
 
@@ -47,6 +60,12 @@ For a short high-churn verification run, use:
 RESTART_PAUSE=1 ./example/scripts/chaos-soak-test.sh 10m 50 5 20 random-node
 ```
 
+To use the native executables, pass `native` as the sixth argument:
+
+```bash
+RESTART_PAUSE=1 ./example/scripts/chaos-soak-test.sh 10m 50 5 20 random-node native
+```
+
 The positional arguments are:
 
 | Position | Default | Description |
@@ -56,6 +75,7 @@ The positional arguments are:
 | `chaos interval` | `60` | Sets the number of seconds between chaos cycles. |
 | `grace period` | `30` | Sets how many seconds the harness waits after `SIGTERM` before it sends `SIGKILL`. |
 | `mode` | `random-node` | Selects `random-node` or `all`. |
+| `application mode` | `fast-jar` | Selects `fast-jar` or `native`. |
 
 Set `RESTART_PAUSE` to a positive number of seconds to control the delay between a process exit and its relaunch. The
 default is `5`. The rolling restart in `all` mode uses its own four-second pauses.
@@ -71,8 +91,9 @@ database connection. The front-to-node uses standard outbound connections.
 
 ## Configure logging
 
-Pass additional JVM system properties through `JAVA_OPTS`. For example, run with ERROR as the default application log
-level while retaining the harness's focused shutdown diagnostics:
+Pass additional runtime system properties through `JAVA_OPTS`. The harness passes these options to `java` in
+`fast-jar` mode and directly to each executable in `native` mode. For example, run with ERROR as the default
+application log level while retaining the harness's focused shutdown diagnostics:
 
 ```bash
 JAVA_OPTS='-Dquarkus.log.level=ERROR' \

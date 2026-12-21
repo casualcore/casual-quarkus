@@ -25,6 +25,7 @@ ext.libs = [
     casual_caller: "se.laz.casual:casual-caller:${casual_caller_version}",
     casual_caller_api: "se.laz.casual:casual-caller-api:${casual_caller_version}",
     casual_caller_http_client: "se.laz.casual:casual-caller-http-client:${casual_caller_version}",
+    jakarta_ejb_api: 'jakarta.ejb:jakarta.ejb-api:4.0.1',
     gson: "com.google.code.gson:gson:${gson_version}",
     commons_io: 'commons-io:commons-io:2.11.0',
     // for spock

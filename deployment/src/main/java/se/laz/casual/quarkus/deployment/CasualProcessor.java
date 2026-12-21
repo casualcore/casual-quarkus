@@ -16,6 +16,9 @@ import io.quarkus.deployment.annotations.Record;
 import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.FeatureBuildItem;
 import io.quarkus.deployment.builditem.IndexDependencyBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.ReflectiveClassBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.ReflectiveMethodBuildItem;
+import io.quarkus.deployment.builditem.nativeimage.RuntimeInitializedClassBuildItem;
 import io.quarkus.deployment.builditem.nativeimage.ServiceProviderBuildItem;
 import org.jboss.jandex.AnnotationInstance;
 import org.jboss.jandex.AnnotationTarget;
@@ -33,6 +36,7 @@ import se.laz.casual.quarkus.CasualServiceRecorder;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -63,14 +67,58 @@ class CasualProcessor
 {
     private static final String FEATURE = "casual";
     private static final String GROUP_NAME = "se.laz.casual";
-    private static final String PASS_THROUGH_BUFFER_HANDLER =
-            "se.laz.casual.jca.inbound.handler.buffer.PassThroughBufferHandler";
+    private static final List<String> RUNTIME_INITIALIZED_CLASSES = List.of(
+            "se.laz.casual.api.buffer.type.fielded.EncodingInfo",
+            "se.laz.casual.api.buffer.type.fielded.json.CasualFieldedLookup",
+            "se.laz.casual.config.ConfigurationDefaults",
+            "se.laz.casual.config.ConfigurationService",
+            "se.laz.casual.event.server.ConnectionReplier",
+            "se.laz.casual.event.server.handlers.FromJSONConnectDecoder",
+            "se.laz.casual.jca.SpanId",
+            "se.laz.casual.network.EventLoopFactory",
+            "se.laz.casual.network.InboundDeactivatedContext",
+            "se.laz.casual.network.InboundTopologyUpdateContext",
+            "se.laz.casual.network.LogLevelProvider",
+            "se.laz.casual.network.inbound.reverse.ReverseInboundMessageHandler",
+            "se.laz.casual.quarkus.CasualQuarkusResourceAdapter"
+    );
+    private static final List<String> JSON_MODEL_CLASSES = List.of(
+            "se.laz.casual.api.buffer.type.fielded.json.CasualField",
+            "se.laz.casual.api.buffer.type.fielded.json.CasualFieldGroup",
+            "se.laz.casual.api.buffer.type.fielded.json.CasualFielded",
+            "se.laz.casual.config.json.Address",
+            "se.laz.casual.config.json.Configuration",
+            "se.laz.casual.config.json.Domain",
+            "se.laz.casual.config.json.EventServer",
+            "se.laz.casual.config.json.Inbound",
+            "se.laz.casual.config.json.Outbound",
+            "se.laz.casual.config.json.ReverseInbound",
+            "se.laz.casual.config.json.ReverseOutbound",
+            "se.laz.casual.config.json.Shutdown",
+            "se.laz.casual.config.json.Startup"
+    );
+    private static final List<String> NETTY_CHANNEL_CLASSES = List.of(
+            "io.netty.channel.epoll.EpollServerSocketChannel",
+            "io.netty.channel.epoll.EpollSocketChannel",
+            "io.netty.channel.socket.nio.NioServerSocketChannel",
+            "io.netty.channel.socket.nio.NioSocketChannel"
+    );
     private static final Set<String> EXCLUDED_CASUAL_CALLER_BEANS = Set.of(
             "se.laz.casual.connection.caller.topologychanged.TopologyChangedHandlerImpl",
             "se.laz.casual.connection.caller.validation.ConnectionFactoryEntryValidationTimer",
-            "se.laz.casual.connection.caller.jmx.JMXStartup.JMXStartup"
+            "se.laz.casual.connection.caller.jmx.JMXStartup"
     );
     private static final DotName CASUAL_SERVICE = DotName.createSimple("se.laz.casual.api.service.CasualService");
+    private static final DotName CASUAL_FIELD_ELEMENT = DotName.createSimple(
+            "se.laz.casual.api.buffer.type.fielded.annotation.CasualFieldElement");
+    private static final String DEFAULT_FIELDED_MAPPER =
+            "se.laz.casual.api.buffer.type.fielded.mapper.PassThroughMapper";
+    private static final String PASS_THROUGH_BUFFER_HANDLER =
+            "se.laz.casual.jca.inbound.handler.buffer.PassThroughBufferHandler";
+    private static final List<DotName> SERVICE_LOADER_ONLY_INTERFACES = List.of(
+            DotName.createSimple("se.laz.casual.api.external.json.JsonProvider"),
+            DotName.createSimple("se.laz.casual.event.ServiceCallEventStore")
+    );
     private static final DotName TRANSACTION_ANNOTATION = DotName.createSimple("jakarta.transaction.Transactional");
     private static final System.Logger LOG = System.getLogger(CasualProcessor.class.getName());
 
@@ -81,11 +129,78 @@ class CasualProcessor
     }
 
     @BuildStep
+    void initializeRuntimeStateAtRuntime(
+            BuildProducer<RuntimeInitializedClassBuildItem> runtimeInitializedClasses)
+    {
+        RUNTIME_INITIALIZED_CLASSES.stream()
+                                   .map(RuntimeInitializedClassBuildItem::new)
+                                   .forEach(runtimeInitializedClasses::produce);
+    }
+
+    @BuildStep
+    ReflectiveClassBuildItem registerJsonModelsForReflection()
+    {
+        return ReflectiveClassBuildItem.builder(JSON_MODEL_CLASSES)
+                                       .fields()
+                                       .unsafeAllocated()
+                                       .reason("Gson deserializes Casual configuration and field table models")
+                                       .build();
+    }
+
+    @BuildStep
+    ReflectiveClassBuildItem registerNettyChannelConstructorsForReflection()
+    {
+        return ReflectiveClassBuildItem.builder(NETTY_CHANNEL_CLASSES)
+                                       .reason("Netty Bootstrap creates Casual channel implementations reflectively")
+                                       .build();
+    }
+
+    @BuildStep
+    void registerFieldedModelsForReflection(
+            CombinedIndexBuildItem combinedIndex,
+            BuildProducer<ReflectiveClassBuildItem> reflectiveClasses)
+    {
+        Set<String> modelClasses = new HashSet<>();
+        Set<String> mapperClasses = new HashSet<>(Set.of(DEFAULT_FIELDED_MAPPER));
+        for (AnnotationInstance annotation : combinedIndex.getIndex().getAnnotations(CASUAL_FIELD_ELEMENT))
+        {
+            AnnotationValue mapper = annotation.value("mapper");
+            if (mapper != null)
+            {
+                mapperClasses.add(mapper.asClass().name().toString());
+            }
+            switch (annotation.target().kind())
+            {
+                case FIELD -> modelClasses.add(annotation.target().asField().declaringClass().name().toString());
+                case METHOD -> modelClasses.add(annotation.target().asMethod().declaringClass().name().toString());
+                case METHOD_PARAMETER -> modelClasses.add(
+                        annotation.target().asMethodParameter().method().declaringClass().name().toString());
+                default -> {
+                    // CasualFieldElement does not target any other element type.
+                }
+            }
+        }
+        if (!modelClasses.isEmpty())
+        {
+            reflectiveClasses.produce(ReflectiveClassBuildItem.builder(modelClasses)
+                                                              .methods()
+                                                              .fields()
+                                                              .reason("Casual fielded marshalling inspects annotated models")
+                                                              .build());
+        }
+        reflectiveClasses.produce(ReflectiveClassBuildItem.builder(mapperClasses)
+                                                          .reason("Casual fielded marshalling creates configured mappers reflectively")
+                                                          .build());
+    }
+
+    @BuildStep
     void indexCasualDependencies(BuildProducer<IndexDependencyBuildItem> index)
     {
         // for jandex
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-inbound-api"));
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-inbound-handler-api"));
+        index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-api"));
+        index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-event-api"));
         // need to do this for each BufferHandler implementation that we want to support out of the box
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-inbound-handler-casual-service"));
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-inbound-handler-fielded-buffer"));
@@ -94,6 +209,24 @@ class CasualProcessor
         // casual caller
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-caller"));
         index.produce(new IndexDependencyBuildItem(GROUP_NAME, "casual-caller-http-client"));
+    }
+
+    @BuildStep
+    void registerServiceLoaderProviders(
+            CombinedIndexBuildItem combinedIndex,
+            BuildProducer<ServiceProviderBuildItem> serviceProviders)
+    {
+        IndexView index = combinedIndex.getIndex();
+        for (DotName interfaceName : SERVICE_LOADER_ONLY_INTERFACES)
+        {
+            for (ClassInfo implementation : index.getAllKnownImplementations(interfaceName))
+            {
+                serviceProviders.produce(new ServiceProviderBuildItem(
+                        interfaceName.toString(),
+                        implementation.name().toString()
+                ));
+            }
+        }
     }
 
     @BuildStep
@@ -202,7 +335,8 @@ class CasualProcessor
     @BuildStep
     void discoverCasualServices(CombinedIndexBuildItem combinedIndex,
                                 BuildProducer<UnremovableBeanBuildItem> unremovableBeans,
-                                BuildProducer<CasualServiceBuildItem> casualServices)
+                                BuildProducer<CasualServiceBuildItem> casualServices,
+                                BuildProducer<ReflectiveMethodBuildItem> reflectiveMethods)
     {
         Collection<AnnotationInstance> annotations = combinedIndex.getIndex()
                                                                   .getAnnotations(CASUAL_SERVICE);
@@ -229,6 +363,10 @@ class CasualProcessor
             }
             unremovableBeans.produce(UnremovableBeanBuildItem.beanClassNames(className));
             MethodInfo method = annotation.target().asMethod();
+            reflectiveMethods.produce(new ReflectiveMethodBuildItem(
+                    "Casual invokes service methods reflectively",
+                    method
+            ));
             List<String> params = method.parameters().stream()
                                         .map(p -> p.type().name().toString())
                                         .toList();
