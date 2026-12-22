@@ -25,6 +25,9 @@ allprojects {
 }
 
 subprojects {
+    tasks.withType(Test).configureEach {
+        environment 'CASUAL_CALLER_CONFIG_FILE', rootProject.file('config/caller-config.json').absolutePath
+    }
     plugins.withId('io.quarkus') {
         tasks.named('quarkusDev') {
             jvmArguments.add('--enable-native-access=ALL-UNNAMED')
