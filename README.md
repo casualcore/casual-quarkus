@@ -256,7 +256,7 @@ For details on the shutdown lifecycle, see [Graceful shutdown](graceful-shutdown
 
 * `@CasualService` methods invoked reflectively by `CasualQuarkusServiceHandler`
 * Models and mappers annotated with `@CasualFieldElement`
-* Casual configuration and field-table JSON models (`se.laz.casual.config.json.*` and `se.laz.casual.api.buffer.type.fielded.json.*`)
+* Casual configuration, field-table, caller-configuration, service-route, and event JSON models (`se.laz.casual.config.json.*`, `se.laz.casual.api.buffer.type.fielded.json.*`, `se.laz.casual.connection.caller.config.Configuration`, `se.laz.casual.connection.caller.services.*`, `se.laz.casual.event.ServiceCallEvent`, and `se.laz.casual.event.server.messages.ConnectReplyMessage`)
 * Netty epoll and NIO channel classes
 * `ServiceLoader` SPI providers (`BufferHandler`, `ServiceHandler`, `ServiceHandlerExtension`, `FieldedMarshaller`, `JsonProvider`, and `ServiceCallEventStore`)
 * Runtime-initialized Casual classes that read environment configuration or start Netty event loops

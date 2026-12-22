@@ -52,9 +52,10 @@ import static io.quarkus.deployment.annotations.ExecutionTime.RUNTIME_INIT;
  *       implementations.</li>
  *   <li>Defers initialization to runtime for Casual classes that read environment configuration
  *       or initialize Netty event loops.</li>
- *   <li>Registers native-image reflection metadata for Casual configuration and field-table JSON
- *       models, Netty epoll and NIO channel implementations, {@code @CasualFieldElement} models
- *       and mappers, and discovered {@code @CasualService} methods.</li>
+ *   <li>Registers native-image reflection metadata for Casual configuration, field-table,
+ *       caller-configuration, service-route, and event JSON models, Netty epoll and NIO channel
+ *       implementations, {@code @CasualFieldElement} models and mappers, and discovered
+ *       {@code @CasualService} methods.</li>
  *   <li>Registers Casual runtime beans (resource adapter factory, service registry, message
  *       endpoint, validators, caller, and topology handler) as unremovable CDI beans, and
  *       excludes container-specific {@code casual-caller} beans replaced by Quarkus
@@ -80,6 +81,7 @@ class CasualProcessor
             "se.laz.casual.api.buffer.type.fielded.json.CasualFieldedLookup",
             "se.laz.casual.config.ConfigurationDefaults",
             "se.laz.casual.config.ConfigurationService",
+            "se.laz.casual.connection.caller.config.ConfigurationService",
             "se.laz.casual.event.server.ConnectionReplier",
             "se.laz.casual.event.server.handlers.FromJSONConnectDecoder",
             "se.laz.casual.jca.SpanId",
@@ -103,7 +105,12 @@ class CasualProcessor
             "se.laz.casual.config.json.ReverseInbound",
             "se.laz.casual.config.json.ReverseOutbound",
             "se.laz.casual.config.json.Shutdown",
-            "se.laz.casual.config.json.Startup"
+            "se.laz.casual.config.json.Startup",
+            "se.laz.casual.connection.caller.config.Configuration",
+            "se.laz.casual.connection.caller.services.Route",
+            "se.laz.casual.connection.caller.services.ServiceRoutes",
+            "se.laz.casual.event.ServiceCallEvent",
+            "se.laz.casual.event.server.messages.ConnectReplyMessage"
     );
     private static final List<String> NETTY_CHANNEL_CLASSES = List.of(
             "io.netty.channel.epoll.EpollServerSocketChannel",
@@ -149,9 +156,10 @@ class CasualProcessor
     ReflectiveClassBuildItem registerJsonModelsForReflection()
     {
         return ReflectiveClassBuildItem.builder(JSON_MODEL_CLASSES)
+                                       .methods()
                                        .fields()
                                        .unsafeAllocated()
-                                       .reason("Gson deserializes Casual configuration and field table models")
+                                       .reason("Gson serializes and deserializes Casual configuration, field table, route, and event models")
                                        .build();
     }
 
