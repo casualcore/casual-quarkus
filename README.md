@@ -250,6 +250,28 @@ To achieve the best results with Casual JCA in Quarkus, apply the following conf
 
 For details on the shutdown lifecycle, see [Graceful shutdown](graceful-shutdown.md).
 
+## Native executables
+
+`casual-quarkus` supports GraalVM and Mandrel native executables. During augmentation, `CasualProcessor` automatically registers the required reflection metadata, `ServiceLoader` providers, and runtime-initialized classes:
+
+* `@CasualService` methods invoked reflectively by `CasualQuarkusServiceHandler`
+* Models and mappers annotated with `@CasualFieldElement`
+* Casual configuration and field-table JSON models (`se.laz.casual.config.json.*` and `se.laz.casual.api.buffer.type.fielded.json.*`)
+* Netty epoll and NIO channel classes
+* `ServiceLoader` SPI providers (`BufferHandler`, `ServiceHandler`, `ServiceHandlerExtension`, `FieldedMarshaller`, `JsonProvider`, and `ServiceCallEventStore`)
+* Runtime-initialized Casual classes that read environment configuration or start Netty event loops
+
+To build a native executable with a containerized Mandrel builder, run:
+
+```bash
+./gradlew clean build \
+  -Dquarkus.native.enabled=true \
+  -Dquarkus.native.container-build=true \
+  -Dquarkus.package.jar.enabled=false
+```
+
+If your application deserializes or serializes custom DTOs reflectively (for example, with Gson in a custom `BufferHandler`), annotate those types with `@RegisterForReflection`. For a working example, see [`CasualJsonRequest`](example/json-buffer-handler/src/main/java/se/laz/casual/example/json/CasualJsonRequest.java). For native build and run examples across the example apps and chaos harness, see [`example/README.md`](example/README.md) and [`example/scripts/chaos-soak-test.md`](example/scripts/chaos-soak-test.md).
+
 ## Architecture
 
 ```

@@ -104,6 +104,9 @@ From the repository root, run automated continuous load while randomly terminati
 
 # Run with Netty PARANOID leak detection
 JAVA_OPTS="-Dio.netty.leakDetection.level=PARANOID" ./example/scripts/chaos-soak-test.sh 1h 50 60 30 random-node
+
+# Run with native executables (build front-app, node-app, and db-app natively first; see chaos-soak-test.md)
+RESTART_PAUSE=1 ./example/scripts/chaos-soak-test.sh 10m 50 5 20 random-node native
 ```
 
 The script automatically launches the topology, generates transactional load through `wrk`, executes chaos events at
