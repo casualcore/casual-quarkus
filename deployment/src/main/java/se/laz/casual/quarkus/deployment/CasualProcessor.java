@@ -43,24 +43,32 @@ import java.util.Set;
 import static io.quarkus.deployment.annotations.ExecutionTime.RUNTIME_INIT;
 
 /**
- * Quarkus build-time processor for the Casual extension.
+ * Processes Casual extension metadata during Quarkus augmentation.
  *
- * <p>Runs during the augmentation phase and performs the following tasks:
+ * <p>Performs the following build-time tasks for both JVM and native executables:</p>
  * <ul>
- *   <li>Indexes Casual library modules (inbound handlers, caller, JSON provider) so that
- *       Jandex can discover their annotations and implementations.</li>
- *   <li>Registers Casual runtime beans (resource adapter, service registry, message endpoint,
- *       caller, topology handler) as unremovable CDI beans.</li>
- *   <li>Scans the combined index for {@code @Inject} constructors in the casual-caller and
- *       casual-http packages and registers those classes as CDI beans.</li>
- *   <li>Discovers SPI implementations ({@code BufferHandler}, {@code ServiceHandler},
- *       {@code ServiceHandlerExtension}, {@code FieldedMarshaller}) and registers them
- *       both for {@link java.util.ServiceLoader} and as application-scoped CDI beans.</li>
+ *   <li>Indexes Casual library modules ({@code casual-api}, {@code casual-event-api}, inbound
+ *       handlers, caller, and JSON provider) so Jandex discovers their annotations and
+ *       implementations.</li>
+ *   <li>Defers initialization to runtime for Casual classes that read environment configuration
+ *       or initialize Netty event loops.</li>
+ *   <li>Registers native-image reflection metadata for Casual configuration and field-table JSON
+ *       models, Netty epoll and NIO channel implementations, {@code @CasualFieldElement} models
+ *       and mappers, and discovered {@code @CasualService} methods.</li>
+ *   <li>Registers Casual runtime beans (resource adapter factory, service registry, message
+ *       endpoint, validators, caller, and topology handler) as unremovable CDI beans, and
+ *       excludes container-specific {@code casual-caller} beans replaced by Quarkus
+ *       equivalents.</li>
+ *   <li>Scans the combined index for {@code @Inject} constructors in the {@code casual-caller}
+ *       and {@code casual-http} packages and registers those classes as CDI beans.</li>
+ *   <li>Discovers {@link java.util.ServiceLoader}-only providers ({@code JsonProvider},
+ *       {@code ServiceCallEventStore}) and SPI implementations ({@code BufferHandler},
+ *       {@code ServiceHandler}, {@code ServiceHandlerExtension}, {@code FieldedMarshaller}),
+ *       registering them for {@link java.util.ServiceLoader} and, for SPI handlers, as
+ *       application-scoped CDI beans passed to {@link CasualSPIRecorder}.</li>
  *   <li>Discovers methods annotated with {@code @CasualService}, extracts their service name,
  *       category, parameter types, and Jakarta transaction type, and passes the descriptors
  *       to {@link CasualServiceRecorder} for runtime registration.</li>
- *   <li>Passes discovered SPI descriptors to {@link CasualSPIRecorder} for runtime
- *       registration.</li>
  * </ul>
  */
 class CasualProcessor
